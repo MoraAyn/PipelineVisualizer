@@ -1,0 +1,10 @@
+build-*/
+*.pro.user
+Makefile*
+*.o
+*.obj
+*.exe
+*.pdb
+*.ilk
+debug/
+release/
