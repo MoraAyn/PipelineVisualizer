@@ -1,21 +1,18 @@
 #include "Instruction.h"
-#include "RegisterFile.h"
-#include "Memory.h"
-
 #include <limits>
 #include <stdexcept>
 
-// Проверка результата арифметической операции
-static int checkedResult(long long value) {
-    if (value < std::numeric_limits<int>::min() ||
-        value > std::numeric_limits<int>::max()) {
-        throw std::overflow_error("Arithmetic overflow");
-    }
-
-    return static_cast<int>(value);
+Instruction::Instruction(Op op, int a, int b, int c) {
+    this->op = op;
+    this->a = a;
+    this->b = b;
+    this->c = c;
 }
 
-// ===== Instruction =====
+// Действия по умолчанию
+void Instruction::execute(Slot&, const RegisterFile&) {}
+void Instruction::memAccess(Slot&, Memory&) {}
+void Instruction::writeback(const Slot&, RegisterFile&) {}
 
 std::vector<int> Instruction::sources() const {
     return {};
@@ -25,165 +22,77 @@ int Instruction::dest() const {
     return -1;
 }
 
-void Instruction::execute(
-    Slot&, const RegisterFile&) const {}
+// ===== Арифметические команды =====
 
-void Instruction::memAccess(
-    Slot&, Memory&) const {}
+void ArithmeticInstruction::execute(
+    Slot& slot, const RegisterFile& regs) {
 
-void Instruction::writeback(
-    const Slot&, RegisterFile&) const {}
+    long long x = regs.read(b);
+    long long y = regs.read(c);
 
-// ===== LOAD =====
+    long long result;
 
-Load::Load(int rd, int address)
-    : rd_(rd), address_(address) {}
+    if (op == Op::ADD)
+        result = x + y;
+    else
+        result = x - y;
 
-Op Load::op() const {
-    return Op::LOAD;
+    if (result > std::numeric_limits<int>::max() ||
+        result < std::numeric_limits<int>::min())
+        throw std::runtime_error("Arithmetic overflow");
+
+    slot.result = static_cast<int>(result);
 }
 
-std::string Load::text() const {
-    return "LOAD R" + std::to_string(rd_) +
-           ", " + std::to_string(address_);
+void ArithmeticInstruction::writeback(
+    const Slot& slot, RegisterFile& regs) {
+
+    regs.write(a, slot.result);
 }
 
-int Load::dest() const {
-    return rd_;
+std::vector<int> ArithmeticInstruction::sources() const {
+    return {b, c};
 }
 
-void Load::memAccess(
-    Slot& slot, Memory& memory) const {
-    slot.result = memory.read(address_);
+int ArithmeticInstruction::dest() const {
+    return a;
 }
 
-void Load::writeback(
-    const Slot& slot, RegisterFile& regs) const {
-    regs.write(rd_, slot.result);
+// ===== Команды работы с памятью =====
+
+void MemoryInstruction::execute(
+    Slot& slot, const RegisterFile& regs) {
+
+    if (op == Op::STORE)
+        slot.result = regs.read(a);
 }
 
-// ===== STORE =====
+void MemoryInstruction::memAccess(
+    Slot& slot, Memory& memory) {
 
-Store::Store(int rs, int address)
-    : rs_(rs), address_(address) {}
-
-Op Store::op() const {
-    return Op::STORE;
+    if (op == Op::LOAD)
+        slot.result = memory.read(b);
+    else
+        memory.write(b, slot.result);
 }
 
-std::string Store::text() const {
-    return "STORE R" + std::to_string(rs_) +
-           ", " + std::to_string(address_);
+void MemoryInstruction::writeback(
+    const Slot& slot, RegisterFile& regs) {
+
+    if (op == Op::LOAD)
+        regs.write(a, slot.result);
 }
 
-std::vector<int> Store::sources() const {
-    return {rs_};
+std::vector<int> MemoryInstruction::sources() const {
+    if (op == Op::STORE)
+        return {a};
+
+    return {};
 }
 
-void Store::execute(
-    Slot& slot, const RegisterFile& regs) const {
-    slot.result = regs.read(rs_);
-}
+int MemoryInstruction::dest() const {
+    if (op == Op::LOAD)
+        return a;
 
-void Store::memAccess(
-    Slot& slot, Memory& memory) const {
-    memory.write(address_, slot.result);
-}
-
-// ===== ADD =====
-
-Add::Add(int rd, int r1, int r2)
-    : rd_(rd), r1_(r1), r2_(r2) {}
-
-Op Add::op() const {
-    return Op::ADD;
-}
-
-std::string Add::text() const {
-    return "ADD R" + std::to_string(rd_) +
-           ", R" + std::to_string(r1_) +
-           ", R" + std::to_string(r2_);
-}
-
-std::vector<int> Add::sources() const {
-    return {r1_, r2_};
-}
-
-int Add::dest() const {
-    return rd_;
-}
-
-void Add::execute(
-    Slot& slot, const RegisterFile& regs) const {
-    slot.result = checkedResult(
-        static_cast<long long>(regs.read(r1_)) +
-        regs.read(r2_));
-}
-
-void Add::writeback(
-    const Slot& slot, RegisterFile& regs) const {
-    regs.write(rd_, slot.result);
-}
-
-// ===== SUB =====
-
-Sub::Sub(int rd, int r1, int r2)
-    : rd_(rd), r1_(r1), r2_(r2) {}
-
-Op Sub::op() const {
-    return Op::SUB;
-}
-
-std::string Sub::text() const {
-    return "SUB R" + std::to_string(rd_) +
-           ", R" + std::to_string(r1_) +
-           ", R" + std::to_string(r2_);
-}
-
-std::vector<int> Sub::sources() const {
-    return {r1_, r2_};
-}
-
-int Sub::dest() const {
-    return rd_;
-}
-
-void Sub::execute(
-    Slot& slot, const RegisterFile& regs) const {
-    slot.result = checkedResult(
-        static_cast<long long>(regs.read(r1_)) -
-        regs.read(r2_));
-}
-
-void Sub::writeback(
-    const Slot& slot, RegisterFile& regs) const {
-    regs.write(rd_, slot.result);
-}
-
-// ===== JUMP =====
-
-Jump::Jump(int target)
-    : target_(target) {}
-
-Op Jump::op() const {
-    return Op::JUMP;
-}
-
-std::string Jump::text() const {
-    return "JUMP " + std::to_string(target_);
-}
-
-void Jump::execute(
-    Slot& slot, const RegisterFile&) const {
-    slot.result = target_;
-}
-
-// ===== HALT =====
-
-Op Halt::op() const {
-    return Op::HALT;
-}
-
-std::string Halt::text() const {
-    return "HALT";
+    return -1;
 }

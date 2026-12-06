@@ -1,4 +1,17 @@
-#ifndef PROGRAMLOADER_H
-#define PROGRAMLOADER_H
+#pragma once
 
-#endif // PROGRAMLOADER_H
+#include "Instruction.h"
+
+#include <memory>
+#include <vector>
+#include <istream>
+
+struct Program {
+    std::vector<std::unique_ptr<Instruction>> instructions;
+    Memory initialMemory;
+};
+
+class ProgramLoader {
+public:
+    static Program load(std::istream& input);
+};

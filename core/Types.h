@@ -25,7 +25,7 @@ enum class Op {
 
 // Состояние команды внутри конвейера
 struct Slot {
-    const Instruction* instruction = nullptr;
+    Instruction* instruction = nullptr;
     int pc = -1;
     int result = 0;
 };
