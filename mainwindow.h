@@ -1,23 +1,33 @@
-#ifndef MAINWINDOW_H
-#define MAINWINDOW_H
+#pragma once
 
 #include <QMainWindow>
+#include <QTimer>
 
-QT_BEGIN_NAMESPACE
+#include "core/Cpu.h"
+#include "gui/Visualizer.h"
+
 namespace Ui {
 class MainWindow;
 }
-QT_END_NAMESPACE
 
-class MainWindow : public QMainWindow
-{
+class MainWindow : public QMainWindow {
     Q_OBJECT
 
 public:
-    explicit MainWindow(QWidget *parent = nullptr);
-    ~MainWindow() override;
+    explicit MainWindow(QWidget* parent = nullptr);
+    ~MainWindow();
 
 private:
-    Ui::MainWindow *ui;
+    Ui::MainWindow* ui;
+
+    Cpu cpu;
+    Visualizer* visualizer;
+    QTimer* timer;
+
+    void loadProgram();
+    void stepProgram();
+    void runProgram();
+    void resetProgram();
+    void stopProgram();
+    void updateButtons();
 };
-#endif // MAINWINDOW_H
