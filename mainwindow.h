@@ -2,7 +2,7 @@
 
 #include <QMainWindow>
 #include <QTimer>
-
+#include <memory>
 #include "core/Cpu.h"
 #include "gui/Visualizer.h"
 
@@ -21,7 +21,7 @@ private:
     Ui::MainWindow* ui;
 
     Cpu cpu;
-    Visualizer* visualizer;
+    std::unique_ptr<Visualizer> visualizer;
     QTimer* timer;
 
     void loadProgram();

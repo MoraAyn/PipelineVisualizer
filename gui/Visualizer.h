@@ -1,20 +1,19 @@
 #pragma once
 
-#include <QWidget>
-#include <QLabel>
-#include <QTableWidget>
-
 #include "../core/Cpu.h"
+#include <QLabel>
 
-class Visualizer : public QWidget {
+namespace Ui {
+class MainWindow;
+}
+
+class Visualizer {
 public:
-    explicit Visualizer(QWidget* parent = nullptr);
+    explicit Visualizer(Ui::MainWindow* ui);
 
     void refresh(const Cpu& cpu);
 
 private:
+    Ui::MainWindow* ui;
     QLabel* stageLabels[5];
-    QTableWidget* registerTable;
-    QTableWidget* memoryTable;
-    QLabel* statsLabel;
 };

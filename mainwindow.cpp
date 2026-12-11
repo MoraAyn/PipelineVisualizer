@@ -4,7 +4,7 @@
 #include <QFileDialog>
 #include <QFile>
 #include <QMessageBox>
-#include <QVBoxLayout>
+
 #include <QStatusBar>
 #include <QPushButton>
 
@@ -20,13 +20,8 @@ MainWindow::MainWindow(QWidget* parent)
     setWindowTitle("Визуализатор конвейера процессора");
     resize(1000, 600);
 
-    // Добавляем визуализатор в окно
-    visualizer = new Visualizer(ui->visualizerWidget);
-
-    QVBoxLayout* layout =
-        new QVBoxLayout(ui->visualizerWidget);
-
-    layout->addWidget(visualizer);
+    // Подключаем визуализатор к интерфейсу
+    visualizer = std::make_unique<Visualizer>(ui);
 
     // Создаём таймер (один такт каждые 500 мс)
     timer = new QTimer(this);
